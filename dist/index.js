@@ -196,7 +196,6 @@ class DashboardRequestInteraction extends DashboardInteraction {
     constructor(client, interactionInfo) {
         super(client, interactionInfo);
         this.requestedElements = interactionInfo.include;
-        this.guildName = interactionInfo.guildName;
     }
     /**
    * Sends an interaction response containing guild information
