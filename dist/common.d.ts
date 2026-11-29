@@ -1,4 +1,4 @@
-export declare const BP_VERSION = "1.2.1";
+export declare const BP_VERSION = "1.3.0";
 export declare enum OperationCodes {
     /** Request to authenticate */
     AUTHENTICATE = 0,
@@ -15,11 +15,15 @@ export declare enum OperationCodes {
     MODIFY_GUILD_DATA = 6,
     /** Acknowledges MODIFY_GUILD_DATA */
     ACKNOWLEDGE_INTERACTION = 7,
-    HEARTBEAT = 8
+    HEARTBEAT = 8,
+    /** Uploads an HTML transcript; the response contains its URL */
+    TRANSCRIPT_UPLOAD = 9,
+    TRANSCRIPT_DELETE = 10
 }
 export declare enum ComponentType {
     Text = "Text",
     Number = "Number",
+    Color = "Color",
     Checkbox = "Checkbox",
     Select = "Select",
     TextChannelSelect = "Text Channel Select",
@@ -45,6 +49,11 @@ export interface ServerResponseAuthSuccess {
     name: string;
     heartbeatInterval: number;
 }
+export interface ServerResponseTranscriptUpload {
+    id: string;
+    url: string;
+    nonce?: string;
+}
 export interface InteractionInfo {
     interactionId: string;
     guildId: string;
@@ -52,6 +61,8 @@ export interface InteractionInfo {
 }
 export interface GuildRequestResponse {
     interactionId?: string;
+    /** Optional app-supplied guild name. Overrides WSS guildName in the analytics log. */
+    guildName?: string;
     /** Object of guild data for the dashboard. */
     data?: {
         [key: string]: GuildData;
@@ -78,12 +89,14 @@ export interface InteractionResponse {
     value: GuildDataChangeInfo['data'];
 }
 export interface GuildRequestInfo extends InteractionInfo {
+    /** Optional guild display name supplied by WSS for developer-dashboard analytics. */
+    guildName?: string;
     include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>;
 }
 export interface GuildDataChangeInfo extends InteractionInfo {
     varname: string;
     data: GuildData;
-    inputType: ComponentType.Text | ComponentType.Number | ComponentType.Checkbox | ComponentType.Select;
+    inputType: ComponentType.Text | ComponentType.Number | ComponentType.Color | ComponentType.Checkbox | ComponentType.Select;
     sectionHeader: string;
 }
 export interface GuildElement {

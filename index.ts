@@ -1,6 +1,7 @@
 import * as Common from './common';
 import WebSocket from 'ws';
 import EventEmitter from 'node:events';
+import { randomUUID } from 'node:crypto';
 
 /*eslint-disable */
 // ts wont shut up if I put any type other than "any" for this or the messageHandlers. maybe theres a way to fix this, but I don't know it.
@@ -38,10 +39,27 @@ const messageHandlers: { [key: number]: (client: Client, data?: any, debugOption
 		if (!client.connected) client.emit('debug', 'Failed to authenticate');
 		let error = data.error;
 		if (error.toLowerCase().includes('invalid websocket version')) error = 'Outdated WebSocket server version. Please update BotPanel.js.';
+		for (const pending of client.pendingTranscripts.values()) pending.reject(Error(error));
+		client.pendingTranscripts.clear();
 		throw Error(error);
 	},
+	[Common.OperationCodes.TRANSCRIPT_UPLOAD]: (client: Client, data: Common.ServerResponseTranscriptUpload) => {
+		if (data.nonce) {
+			client.pendingTranscripts.get(data.nonce)?.resolve(data.url);
+			client.pendingTranscripts.delete(data.nonce);
+		}
+		return data;
+	},
 	[Common.OperationCodes.GUILD_INTERACTION]: (client: Client, data: Common.GuildRequestInfo) => {
-		return new DashboardRequestInteraction(client, { interactionId: data.interactionId, guildId: data.guildId, include: data.include, userId: data.userId });
+		// guildName is optional metadata used by developer-dashboard analytics.
+		// WSS supplies it when available; apps may use their own guild cache as an override.
+		return new DashboardRequestInteraction(client, {
+			interactionId: data.interactionId,
+			guildId: data.guildId,
+			guildName: data.guildName,
+			include: data.include,
+			userId: data.userId,
+		});
 	},
 	[Common.OperationCodes.MODIFY_GUILD_DATA]: (client: Client, data: Common.GuildDataChangeInfo) => {
 		return new DashboardChangeInteraction(client, data);
@@ -62,6 +80,8 @@ export class Client extends EventEmitter {
 	/** Options for debugging BotPanel.js */
 	debugOptions: undefined | Common.ClientDebugOptions;
 	heartbeatInterval: undefined | NodeJS.Timeout;
+	/** Transcript uploads awaiting a server response, keyed by nonce */
+	pendingTranscripts = new Map<string, { resolve: (id: string) => void, reject: (err: Error) => void }>();
 
 	/**
    * @param options Authentication options
@@ -88,6 +108,8 @@ export class Client extends EventEmitter {
 				ws.onclose = (event) => {
 					clearInterval(this.heartbeatInterval);
 					this.connected = false;
+					for (const pending of this.pendingTranscripts.values()) pending.reject(Error(`Connection closed (code ${event.code}) before the transcript upload completed`));
+					this.pendingTranscripts.clear();
 					this.emit('debug', 'Connection closed.');
 					this.emit('close');
 					if (event.code != 1005 && !this.debugOptions?.disableAutoReconnect) {
@@ -134,6 +156,31 @@ export class Client extends EventEmitter {
 
 	/** Sends a message to the WebSocket server (as JSON) */
 	send(message: object) { this.ws?.send(JSON.stringify(message)); }
+
+	/**
+	 * Uploads an HTML transcript (requires WebSocket server 1.3.0+)
+	 * @param guildId ID of the guild the transcript belongs to
+	 * @param html The transcript HTML (sent as a UTF-8 string)
+	 * @returns The full URL of the uploaded transcript
+	 */
+	uploadTranscript(guildId: string, html: string, timeoutMs = 30_000): Promise<string> {
+		return new Promise<string>((resolve, reject) => {
+			if (!this.connected || !this.ws) return reject(Error('Not connected to the WebSocket'));
+			const nonce = randomUUID();
+			const timeout = setTimeout(() => {
+				this.pendingTranscripts.delete(nonce);
+				reject(Error('Transcript upload timed out'));
+			}, timeoutMs);
+			this.pendingTranscripts.set(nonce, {
+				resolve: (id) => { clearTimeout(timeout); resolve(id); },
+				reject: (err) => { clearTimeout(timeout); reject(err); }
+			});
+			this.ws.send(JSON.stringify({
+				op: Common.OperationCodes.TRANSCRIPT_UPLOAD,
+				d: { guildId, html, nonce }
+			}));
+		});
+	}
 }
 
 export class DashboardInteraction {
@@ -158,6 +205,8 @@ export class DashboardInteraction {
  */
 export class DashboardRequestInteraction extends DashboardInteraction {
 	requestedElements: Common.GuildRequestInfo['include'];
+	/** Optional guild display name supplied by WSS for developer-dashboard analytics. */
+	guildName?: Common.GuildRequestInfo['guildName'];
 	constructor(client: Client, interactionInfo: Common.GuildRequestInfo) {
 		super(client, interactionInfo);
 		this.requestedElements = interactionInfo.include;
@@ -200,6 +249,9 @@ export class DashboardRequestInteraction extends DashboardInteraction {
 				op: Common.OperationCodes.REQUEST_GUILD_DATA,
 				d: {
 					interactionId: this.id,
+					// Prefer an app-provided name, then the name supplied by WSS.
+					// If neither exists, WSS retains the guild ID and analytics fallback behavior.
+					guildName: info.guildName ?? this.guildName,
 					data: info.data,
 					inGuild: info.inGuild,
 					textChannels: info.textChannels ?? [],
