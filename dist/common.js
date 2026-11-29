@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ElementType = exports.ComponentType = exports.OperationCodes = exports.BP_VERSION = void 0;
 exports.BP_VERSION = '1.3.0';
+// WebSocket Server
 var OperationCodes;
 (function (OperationCodes) {
     /** Request to authenticate */
@@ -25,6 +26,7 @@ var OperationCodes;
     OperationCodes[OperationCodes["TRANSCRIPT_UPLOAD"] = 9] = "TRANSCRIPT_UPLOAD";
     OperationCodes[OperationCodes["TRANSCRIPT_DELETE"] = 10] = "TRANSCRIPT_DELETE"; // reserved for browser clients
 })(OperationCodes || (exports.OperationCodes = OperationCodes = {}));
+// BotPanel types
 var ComponentType;
 (function (ComponentType) {
     ComponentType["Text"] = "Text";

@@ -15,13 +15,23 @@ var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (
 }) : function(o, v) {
     o["default"] = v;
 });
-var __importStar = (this && this.__importStar) || function (mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-    __setModuleDefault(result, mod);
-    return result;
-};
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
@@ -98,15 +108,7 @@ const messageHandlers = {
         return data;
     },
     [Common.OperationCodes.GUILD_INTERACTION]: (client, data) => {
-        // guildName is optional metadata used by developer-dashboard analytics.
-        // WSS supplies it when available; apps may use their own guild cache as an override.
-        return new DashboardRequestInteraction(client, {
-            interactionId: data.interactionId,
-            guildId: data.guildId,
-            guildName: data.guildName,
-            include: data.include,
-            userId: data.userId,
-        });
+        return new DashboardRequestInteraction(client, data);
     },
     [Common.OperationCodes.MODIFY_GUILD_DATA]: (client, data) => {
         return new DashboardChangeInteraction(client, data);
@@ -244,8 +246,8 @@ class DashboardRequestInteraction extends DashboardInteraction {
    * @param data Guild info
    */
     send(info) {
-        var _a, _b, _c;
         return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b, _c;
             (_a = info.data) !== null && _a !== void 0 ? _a : (info.data = {});
             // convert array values into strings
             for (const [key, value] of Object.entries(info.data)) {
@@ -275,21 +277,19 @@ class DashboardRequestInteraction extends DashboardInteraction {
                 }
             }
             yield new Promise((resolve) => {
-                var _a, _b, _c, _d, _e, _f, _g;
+                var _a, _b, _c, _d, _e, _f;
                 (_a = this.client.ws) === null || _a === void 0 ? void 0 : _a.send(JSON.stringify({
                     op: Common.OperationCodes.REQUEST_GUILD_DATA,
                     d: {
                         interactionId: this.id,
-                        // Prefer an app-provided name, then the name supplied by WSS.
-                        // If neither exists, WSS retains the guild ID and analytics fallback behavior.
-                        guildName: (_b = info.guildName) !== null && _b !== void 0 ? _b : this.guildName,
+                        guildName: info.guildName,
                         data: info.data,
                         inGuild: info.inGuild,
-                        textChannels: (_c = info.textChannels) !== null && _c !== void 0 ? _c : [],
-                        voiceChannels: (_d = info.voiceChannels) !== null && _d !== void 0 ? _d : [],
-                        categories: (_e = info.categories) !== null && _e !== void 0 ? _e : [],
-                        roles: (_f = info.roles) !== null && _f !== void 0 ? _f : [],
-                        variables: (_g = info.variables) !== null && _g !== void 0 ? _g : {}
+                        textChannels: (_b = info.textChannels) !== null && _b !== void 0 ? _b : [],
+                        voiceChannels: (_c = info.voiceChannels) !== null && _c !== void 0 ? _c : [],
+                        categories: (_d = info.categories) !== null && _d !== void 0 ? _d : [],
+                        roles: (_e = info.roles) !== null && _e !== void 0 ? _e : [],
+                        variables: (_f = info.variables) !== null && _f !== void 0 ? _f : {}
                     }
                 }), resolve);
             });

@@ -20,6 +20,17 @@ export declare enum OperationCodes {
     TRANSCRIPT_UPLOAD = 9,
     TRANSCRIPT_DELETE = 10
 }
+export interface ServerMessage {
+    op: number;
+    d: object;
+}
+export interface ServerResponseError {
+    error: string;
+}
+export interface ServerResponseAuthSuccess {
+    name: string;
+    heartbeatInterval: number;
+}
 export declare enum ComponentType {
     Text = "Text",
     Number = "Number",
@@ -37,27 +48,26 @@ export declare enum ElementType {
     Category = "categories",
     Role = "roles"
 }
-export type GuildData = number | string | Array<string>;
-export interface ServerMessage {
-    op: number;
-    d: object;
-}
-export interface ServerResponseError {
-    error: string;
-}
-export interface ServerResponseAuthSuccess {
-    name: string;
-    heartbeatInterval: number;
-}
-export interface ServerResponseTranscriptUpload {
-    id: string;
-    url: string;
-    nonce?: string;
-}
 export interface InteractionInfo {
     interactionId: string;
     guildId: string;
     userId: string;
+}
+export type GuildData = number | string | Array<string>;
+export interface GuildRequestInfo extends InteractionInfo {
+    include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>;
+}
+export interface GuildDataChangeInfo extends InteractionInfo {
+    varname: string;
+    data: GuildData;
+    inputType: ComponentType.Text | ComponentType.Number | ComponentType.Color | ComponentType.Checkbox | ComponentType.Select;
+    sectionHeader: string;
+}
+export interface InteractionResponse {
+    interactionId: string;
+    success: boolean;
+    key: GuildDataChangeInfo['varname'];
+    value: GuildDataChangeInfo['data'];
 }
 export interface GuildRequestResponse {
     interactionId?: string;
@@ -82,22 +92,15 @@ export interface GuildRequestResponse {
         [key: string]: DynamicSelectOption[] | number | string;
     };
 }
-export interface InteractionResponse {
-    interactionId: string;
-    success: boolean;
-    key: GuildDataChangeInfo['varname'];
-    value: GuildDataChangeInfo['data'];
+export interface AcknowledgementData {
+    success?: boolean;
+    message?: string | undefined;
+    newValue?: string | number | Array<string>;
 }
-export interface GuildRequestInfo extends InteractionInfo {
-    /** Optional guild display name supplied by WSS for developer-dashboard analytics. */
-    guildName?: string;
-    include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>;
-}
-export interface GuildDataChangeInfo extends InteractionInfo {
-    varname: string;
-    data: GuildData;
-    inputType: ComponentType.Text | ComponentType.Number | ComponentType.Color | ComponentType.Checkbox | ComponentType.Select;
-    sectionHeader: string;
+export interface GuildTranscript {
+    id: string;
+    url: string;
+    nonce?: string;
 }
 export interface GuildElement {
     id: string;
@@ -124,9 +127,4 @@ export interface AuthenticationData {
 export interface ClientDebugOptions {
     logHeartbeat?: boolean;
     disableAutoReconnect?: boolean;
-}
-export interface AcknowledgementData {
-    success?: boolean;
-    message?: string | undefined;
-    newValue?: string | number | Array<string>;
 }

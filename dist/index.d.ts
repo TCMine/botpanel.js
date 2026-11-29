@@ -1,5 +1,3 @@
-/// <reference types="node" />
-/// <reference types="node" />
 import * as Common from './common';
 import WebSocket from 'ws';
 import EventEmitter from 'node:events';
@@ -45,11 +43,11 @@ export declare class DashboardInteraction {
     /**
    * Assigned ID for the interaction
    */
-    id: Common.GuildDataChangeInfo['interactionId'] | null;
+    id: Common.InteractionInfo['interactionId'] | null;
     /**
    * ID of the guild involved with the interaction
    */
-    guildId: Common.GuildDataChangeInfo['guildId'];
+    guildId: Common.InteractionInfo['guildId'];
     constructor(client: Client, options: Common.InteractionInfo);
 }
 /**
@@ -57,8 +55,6 @@ export declare class DashboardInteraction {
  */
 export declare class DashboardRequestInteraction extends DashboardInteraction {
     requestedElements: Common.GuildRequestInfo['include'];
-    /** Optional guild display name supplied by WSS for developer-dashboard analytics. */
-    guildName?: Common.GuildRequestInfo['guildName'];
     constructor(client: Client, interactionInfo: Common.GuildRequestInfo);
     /**
    * Sends an interaction response containing guild information
