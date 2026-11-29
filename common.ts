@@ -99,8 +99,6 @@ export interface InteractionResponse {
 }
 
 export interface GuildRequestInfo extends InteractionInfo {
-	/** Optional guild display name supplied by WSS for developer-dashboard analytics. */
-	guildName?: string,
 	include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>
 }
 
