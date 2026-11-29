@@ -2,6 +2,8 @@
 
 export const BP_VERSION = '1.3.0';
 
+// WebSocket Server
+
 export enum OperationCodes {
 	/** Request to authenticate */
 	AUTHENTICATE = 0,
@@ -23,6 +25,22 @@ export enum OperationCodes {
 	TRANSCRIPT_UPLOAD = 9,
 	TRANSCRIPT_DELETE = 10 // reserved for browser clients
 }
+
+export interface ServerMessage {
+	op: number;
+	d: object;
+}
+
+export interface ServerResponseError {
+	error: string
+}
+export interface ServerResponseAuthSuccess {
+	name: string,
+	heartbeatInterval: number
+}
+
+// BotPanel types
+
 export enum ComponentType {
 	Text = 'Text',
 	Number = 'Number',
@@ -42,33 +60,39 @@ export enum ElementType {
 	Role = 'roles'
 }
 
-export type GuildData = number | string | Array<string>
-
-export interface ServerMessage {
-	op: number;
-	d: object;
-}
-
-export interface ServerResponseError {
-	error: string
-}
-export interface ServerResponseAuthSuccess {
-	name: string,
-	heartbeatInterval: number
-}
-
-export interface ServerResponseTranscriptUpload {
-	id: string,
-	url: string,
-	nonce?: string
-}
-
-
+// Incoming
 
 export interface InteractionInfo {
 	interactionId: string,
 	guildId: string,
 	userId: string
+}
+
+export type GuildData = number | string | Array<string>
+
+export interface GuildRequestInfo extends InteractionInfo {
+	include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>
+}
+
+export interface GuildDataChangeInfo extends InteractionInfo {
+	varname: string,
+	data: GuildData,
+	inputType:
+	| ComponentType.Text
+	| ComponentType.Number
+	| ComponentType.Color
+	| ComponentType.Checkbox
+	| ComponentType.Select,
+	sectionHeader: string
+}
+
+// Outgoing
+
+export interface InteractionResponse {
+	interactionId: string,
+	success: boolean,
+	key: GuildDataChangeInfo['varname'],
+	value: GuildDataChangeInfo['data']
 }
 
 export interface GuildRequestResponse {
@@ -91,27 +115,18 @@ export interface GuildRequestResponse {
 	variables?: { [key: string]: DynamicSelectOption[] | number | string }
 }
 
-export interface InteractionResponse {
-	interactionId: string,
-	success: boolean,
-	key: GuildDataChangeInfo['varname'],
-	value: GuildDataChangeInfo['data']
+export interface AcknowledgementData {
+	success?: boolean,
+	message?: string | undefined,
+	newValue?: string | number | Array<string>
 }
 
-export interface GuildRequestInfo extends InteractionInfo {
-	include: Array<'categories' | 'textChannels' | 'voiceChannels' | 'roles'>
-}
+// Components
 
-export interface GuildDataChangeInfo extends InteractionInfo {
-	varname: string,
-	data: GuildData,
-	inputType:
-		| ComponentType.Text
-		| ComponentType.Number
-		| ComponentType.Color
-		| ComponentType.Checkbox
-		| ComponentType.Select,
-	sectionHeader: string
+export interface GuildTranscript {
+	id: string,
+	url: string,
+	nonce?: string
 }
 
 export interface GuildElement {
@@ -127,6 +142,9 @@ export interface DynamicSelectOption {
 	value: string
 }
 
+
+// BotPanel.js Data
+
 export interface AuthenticationData {
 	/** Client ID */
 	id: string,
@@ -140,15 +158,7 @@ export interface AuthenticationData {
 
 }
 
-// BotPanel.js Custom
-
 export interface ClientDebugOptions {
 	logHeartbeat?: boolean,
 	disableAutoReconnect?: boolean
-}
-
-export interface AcknowledgementData {
-	success?: boolean,
-	message?: string | undefined,
-	newValue?: string | number | Array<string>
 }

@@ -43,7 +43,7 @@ const messageHandlers: { [key: number]: (client: Client, data?: any, debugOption
 		client.pendingTranscripts.clear();
 		throw Error(error);
 	},
-	[Common.OperationCodes.TRANSCRIPT_UPLOAD]: (client: Client, data: Common.ServerResponseTranscriptUpload) => {
+	[Common.OperationCodes.TRANSCRIPT_UPLOAD]: (client: Client, data: Common.GuildTranscript) => {
 		if (data.nonce) {
 			client.pendingTranscripts.get(data.nonce)?.resolve(data.url);
 			client.pendingTranscripts.delete(data.nonce);
@@ -180,11 +180,11 @@ export class DashboardInteraction {
 	/**
    * Assigned ID for the interaction
    */
-	id: Common.GuildDataChangeInfo['interactionId'] | null;
+	id: Common.InteractionInfo['interactionId'] | null;
 	/**
    * ID of the guild involved with the interaction
    */
-	guildId: Common.GuildDataChangeInfo['guildId'];
+	guildId: Common.InteractionInfo['guildId'];
 	constructor(client: Client, options: Common.InteractionInfo) {
 		this.client = client;
 		this.id = options.interactionId;
